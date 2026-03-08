@@ -1,0 +1,1022 @@
+{
+	"info": {
+		"name": "EnkripsiKey KMS (Go + Vault)",
+		"description": "Postman Collection untuk menguji API EnkripsiKey KMS.\n\nSetup:\n1. Jalankan 'Login & Get Token' terlebih dahulu\n2. Token JWT otomatis tersimpan ke variable 'bearer_token'\n3. Semua request selanjutnya menggunakan Bearer auth otomatis\n\nDefault Credentials:\n- Email: admin@filamentphp.com\n- Password: password",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{bearer_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "bearer_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "0. Authentication",
+			"item": [
+				{
+					"name": "Login & Get Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set('bearer_token', jsonData.token);",
+									"    console.log('Token saved!');",
+									"}",
+									"pm.test('Login successful', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(jsonData.token).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@filamentphp.com\",\n    \"password\": \"password\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"login"
+							]
+						},
+						"description": "Step 1: Login & Dapatkan Token JWT. Token otomatis tersimpan ke variable bearer_token."
+					}
+				}
+			]
+		},
+		{
+			"name": "1. System & Dashboard",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"health"
+							]
+						},
+						"description": "Cek status Vault (version, sealed, initialized) dan Database."
+					}
+				},
+				{
+					"name": "Dashboard Stats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/dashboard-stats",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"dashboard-stats"
+							]
+						},
+						"description": "Statistik dashboard: Vault status, operasi crypto hari ini, total tokens."
+					}
+				},
+				{
+					"name": "Encryption Traffic (7 Hari)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/encryption-traffic",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"encryption-traffic"
+							]
+						},
+						"description": "Data traffic encrypt vs decrypt 7 hari terakhir untuk chart."
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Key Management",
+			"item": [
+				{
+					"name": "List Keys",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/keys",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"keys"
+							]
+						},
+						"description": "List semua transit engine keys di Vault."
+					}
+				},
+				{
+					"name": "Create Key",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/keys/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"keys",
+								"create"
+							]
+						},
+						"description": "Step 2: Buat key enkripsi baru di Vault transit engine."
+					}
+				},
+				{
+					"name": "Create Signing Key (RSA)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"rsa-signature-key\",\n    \"type\": \"rsa-2048\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/keys/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"keys",
+								"create"
+							]
+						},
+						"description": "Step 6: Buat key tipe RSA-2048 untuk digital signature."
+					}
+				},
+				{
+					"name": "Rotate Key",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/keys/rotate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"keys",
+								"rotate"
+							]
+						},
+						"description": "Step 7: Rotasi key untuk generate backing key version baru."
+					}
+				},
+				{
+					"name": "Get Public Key",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/keys/public/rsa-signature-key",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"keys",
+								"public",
+								"rsa-signature-key"
+							]
+						},
+						"description": "Ambil informasi public key untuk asymmetric transit key."
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Core Encryption",
+			"item": [
+				{
+					"name": "Encrypt",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"plaintext\": \"Pesan sangat rahasia untuk dienkripsi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/encrypt",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"encrypt"
+							]
+						},
+						"description": "Step 3: Enkripsi plaintext menggunakan transit key. Copy ciphertext dari response (format: vault:v1:xxxxx...)."
+					}
+				},
+				{
+					"name": "Decrypt",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"ciphertext\": \"vault:v1:PASTE_CIPHERTEXT_DISINI\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/decrypt",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"decrypt"
+							]
+						},
+						"description": "Step 4: Dekripsi ciphertext kembali ke plaintext. Paste ciphertext dari Step 3."
+					}
+				},
+				{
+					"name": "Encrypt Batch (Bulk)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"plaintexts\": [\n        \"Data sensitif pertama\",\n        \"Data sensitif kedua\",\n        \"Data sensitif ketiga\"\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/encrypt-batch",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"encrypt-batch"
+							]
+						},
+						"description": "Bulk enkripsi: kirim array plaintexts, terima array ciphertexts. Semua diproses dalam 1 panggilan Vault."
+					}
+				},
+				{
+					"name": "Decrypt Batch (Bulk)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"ciphertexts\": [\n        \"vault:v1:PASTE_CIPHERTEXT_1\",\n        \"vault:v1:PASTE_CIPHERTEXT_2\",\n        \"vault:v1:PASTE_CIPHERTEXT_3\"\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/decrypt-batch",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"decrypt-batch"
+							]
+						},
+						"description": "Bulk dekripsi: kirim array ciphertexts dari Encrypt Batch, terima array plaintexts asli."
+					}
+				},
+				{
+					"name": "Generate Data Key (Envelope Enc.)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/datakey",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"datakey"
+							]
+						},
+						"description": "Generate data encryption key (DEK). Plaintext dipakai lokal lalu dibuang, ciphertext disimpan."
+					}
+				},
+				{
+					"name": "Rewrap Ciphertext",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"ciphertext\": \"vault:v1:CIPHERTEXT_LAMA\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/rewrap",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"rewrap"
+							]
+						},
+						"description": "Step 7: Re-encrypt ciphertext lama dengan latest key version setelah rotasi. Response akan berisi vault:v2:..."
+					}
+				},
+				{
+					"name": "Multi-Tenant Encrypt (Context)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"plaintext\": \"Data Tenant A\",\n    \"context\": \"tenant-a-id\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/encrypt",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"encrypt"
+							]
+						},
+						"description": "Encrypt dengan derived key context untuk multi-tenancy."
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Data Anonymization",
+			"item": [
+				{
+					"name": "Tokenize",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"kunci-rahasia-utama\",\n    \"plaintext\": \"4111-2222-3333-4444\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/tokenize",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"tokenize"
+							]
+						},
+						"description": "Step 5: Tokenisasi data sensitif (contoh: nomor kartu kredit). Response berisi UUID token."
+					}
+				},
+				{
+					"name": "Detokenize",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"token\": \"PASTE_UUID_TOKEN_DISINI\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/detokenize",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"detokenize"
+							]
+						},
+						"description": "Step 5: Ambil kembali data asli dari UUID token yang diperoleh dari Tokenize."
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Data Masking",
+			"item": [
+				{
+					"name": "Mask Credit Card",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"4111-2222-3333-4444\",\n    \"type\": \"credit_card\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking kartu kredit: 4111-2222-3333-4444 → ****-****-****-4444"
+					}
+				},
+				{
+					"name": "Mask Email",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"sumar@gmail.com\",\n    \"type\": \"email\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking email: sumar@gmail.com → s****@gmail.com"
+					}
+				},
+				{
+					"name": "Mask Phone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"081234567890\",\n    \"type\": \"phone\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking telepon: 081234567890 → 0812****7890"
+					}
+				},
+				{
+					"name": "Mask NIK",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"3201234567890001\",\n    \"type\": \"nik\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking NIK: 3201234567890001 → 320123******0001"
+					}
+				},
+				{
+					"name": "Mask Name",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"Sumarjianto\",\n    \"type\": \"name\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking nama: Sumarjianto → S*********o"
+					}
+				},
+				{
+					"name": "Mask Custom",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"data\": \"DATA-RAHASIA-12345\",\n    \"type\": \"custom\",\n    \"show_first\": 4,\n    \"show_last\": 3,\n    \"mask_char\": \"#\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask"
+							]
+						},
+						"description": "Masking custom: DATA-RAHASIA-12345 → DATA###########345. Konfigurasi show_first, show_last, mask_char."
+					}
+				},
+				{
+					"name": "Mask Batch (Bulk)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"items\": [\n        { \"data\": \"4111-2222-3333-4444\", \"type\": \"credit_card\" },\n        { \"data\": \"sumar@gmail.com\", \"type\": \"email\" },\n        { \"data\": \"081234567890\", \"type\": \"phone\" },\n        { \"data\": \"3201234567890001\", \"type\": \"nik\" }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/mask-batch",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"mask-batch"
+							]
+						},
+						"description": "Bulk masking: proses beberapa data sekaligus dengan tipe berbeda-beda."
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Digital Signatures",
+			"item": [
+				{
+					"name": "Sign Payload",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"rsa-signature-key\",\n    \"payload\": \"{\\\"amount\\\": 1000, \\\"to\\\": \\\"Bob\\\"}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/sign",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"sign"
+							]
+						},
+						"description": "Step 6: Buat digital signature. Pastikan sudah membuat key rsa-signature-key terlebih dahulu via Create Signing Key (RSA). Copy signature dari response."
+					}
+				},
+				{
+					"name": "Verify Signature",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"key_name\": \"rsa-signature-key\",\n    \"payload\": \"{\\\"amount\\\": 1000, \\\"to\\\": \\\"Bob\\\"}\",\n    \"signature\": \"vault:v1:PASTE_SIGNATURE_DISINI\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"verify"
+							]
+						},
+						"description": "Step 6: Verifikasi signature. Paste signature dari Sign Payload. Response: valid = true."
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Admin (User & Audit)",
+			"item": [
+				{
+					"name": "List Users",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"users"
+							]
+						},
+						"description": "Step 8: Ambil daftar semua user."
+					}
+				},
+				{
+					"name": "Create User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"User Baru\",\n    \"email\": \"userbaru@example.com\",\n    \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"users"
+							]
+						},
+						"description": "Step 8: Buat user baru (password akan di-hash bcrypt otomatis)."
+					}
+				},
+				{
+					"name": "Delete User",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users/2",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"users",
+								"2"
+							]
+						},
+						"description": "Step 8: Hapus user berdasarkan ID. Ganti angka 2 dengan ID user yang ingin dihapus."
+					}
+				},
+				{
+					"name": "List Audit Logs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/audit-logs",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"audit-logs"
+							]
+						},
+						"description": "Step 8: Ambil 100 audit log terbaru (descending by timestamp)."
+					}
+				}
+			]
+		}
+	]
+}

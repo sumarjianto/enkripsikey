@@ -1,0 +1,13 @@
+:80 {
+	# Proxy API requests to backend (must come first)
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Serve React SPA for everything else
+	handle {
+		root * /usr/share/caddy
+		try_files {path} /index.html
+		file_server
+	}
+}

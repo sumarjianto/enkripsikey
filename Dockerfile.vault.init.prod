@@ -1,0 +1,6 @@
+FROM hashicorp/vault:latest
+RUN sed -i 's/https/http/g' /etc/apk/repositories
+RUN apk update && apk add --no-cache curl jq
+COPY vault-init-prod.sh /vault-init-prod.sh
+RUN chmod +x /vault-init-prod.sh
+ENTRYPOINT ["/vault-init-prod.sh"]

@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  vault:
+    image: hashicorp/vault:latest
+    container_name: vault-kms-prod
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_LOCAL_CONFIG: '{"storage": {"file": {"path": "/vault/file"}}, "listener": {"tcp": {"address": "0.0.0.0:8200", "tls_disable": 1}}, "ui": true}'
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vault-data-prod:/vault/file
+    command: "server"
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -qO- 'http://127.0.0.1:8200/v1/sys/health?uninitcode=200&sealedcode=200&standbyok=true' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    networks:
+      - kms-network-prod
+
+  vault-init-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile.vault.init.prod
+    container_name: vault-init-prod
+    volumes:
+      - vault-keys-prod:/vault/keys
+    depends_on:
+      vault:
+        condition: service_started
+    networks:
+      - kms-network-prod
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-kms-prod
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_strong_password}
+      MYSQL_DATABASE: enkripsikey
+    volumes:
+      - mysql-data-prod:/var/lib/mysql
+    networks:
+      - kms-network-prod
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: go-backend-prod
+    ports:
+      - "8080:8080"
+    volumes:
+      - vault-keys-prod:/vault/keys
+    command: ["sh", "-c", "export VAULT_TOKEN=$$(cat /vault/keys/root_token) && ./main"]
+    environment:
+      - PORT=8080
+      - VAULT_ADDR=http://vault-kms-prod:8200
+      - DB_HOST=mysql-kms-prod
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=${DB_ROOT_PASSWORD:-root_strong_password}
+      - DB_NAME=enkripsikey
+      - JWT_SECRET=${JWT_SECRET:-super_secret_production_key_change_me}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      vault-init-prod:
+        condition: service_completed_successfully
+    networks:
+      - kms-network-prod
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: react-frontend-prod
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - kms-network-prod
+
+volumes:
+  vault-data-prod:
+  mysql-data-prod:
+  vault-keys-prod:
+
+networks:
+  kms-network-prod:
+    driver: bridge
